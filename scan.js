@@ -31,16 +31,16 @@ export function scanBarcode() {
         else hint.textContent = 'Type the number under the barcode.';
       },
     }, input, numberKeys(input), h('button', { className: 'main' }, 'OK'));
-    const typeButton = h('button', { type: 'button', onclick: () => showTyping('Type the number under the barcode.') }, 'Type the Number');
-    const box = h('dialog', { className: 'scanner' }, hint, view, typeButton, form,
+    const box = h('dialog', { className: 'scanner' }, hint, view, form,
       h('button', { type: 'button', className: 'back', onclick: () => box.close() }, '◀ Back'));
 
     const finish = code => { result = code; navigator.vibrate?.(80); box.close(); };
     const stopCamera = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+    // Only for when the camera cannot be used.
     const showTyping = message => {
       stopCamera();
       hint.textContent = message;
-      view.hidden = typeButton.hidden = true;
+      view.hidden = true;
       form.hidden = false;
       input.focus();
     };
@@ -59,8 +59,8 @@ export function scanBarcode() {
           : 'Could not open the camera. Type the number under the barcode.');
       }
       stream = opened;
-      // The person may have gone back, or chosen to type, while the phone was asking for permission.
-      if (!box.open || view.hidden) return stopCamera();
+      // The person may have gone back while the phone was asking for permission.
+      if (!box.open) return stopCamera();
       video.srcObject = stream;
       await video.play().catch(() => {});
       while (stream && box.open) {
