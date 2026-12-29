@@ -4,6 +4,7 @@ import { makeBackup, readBackup } from './backup.js';
 import { shrinkPhoto } from './photo.js';
 import { ask, h, say } from './dom.js';
 import { scanBarcode } from './scan.js';
+import { cutOut } from './cutout.js';
 import { lookupProduct } from './lookup.js';
 import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
 import { goBack, render, setUnsaved } from './app.js';
@@ -147,7 +148,10 @@ export async function showEdit(root, id, scanned) {
     return;
   }
 
-  let picture = old?.photo ?? null;
+  let original = old?.photo ?? null;
+  let cut = null;
+  let picture = original;
+  let cutting = null;
   let previewUrl = null;
   const preview = h('div', { className: 'preview' });
   const drawPreview = () => {
@@ -156,6 +160,51 @@ export async function showEdit(root, id, scanned) {
     preview.replaceChildren(picture ? h('img', { className: 'big', alt: 'Litrato ng paninda', src: previewUrl }) : 'Wala pang litrato');
   };
   drawPreview();
+
+  const cutNote = h('p', { className: 'found', role: 'status' });
+  const cutButton = h('button', { type: 'button', onclick: () => {
+    cutNote.textContent = '';
+    if (!cut) return removeBackground(false);
+    picture = picture === cut ? original : cut;
+    drawPreview();
+    drawCutButton();
+  } });
+  const drawCutButton = () => {
+    cutButton.hidden = !original;
+    cutButton.disabled = cutting === original;
+    cutButton.textContent = cutButton.disabled ? 'Inaalis ang background…' : cut && picture === cut ? 'Ibalik ang dati' : 'Alisin ang background';
+  };
+  drawCutButton();
+
+  async function removeBackground(automatic) {
+    const source = original;
+    cutting = source;
+    drawCutButton();
+    let message = '';
+    let result = null;
+    try {
+      result = await cutOut(source);
+    } catch {
+      message = 'Hindi naalis ang background. Kailangan ng internet sa unang beses.';
+    }
+    if (original !== source || !form.isConnected) return;
+    cutting = null;
+    cut = result?.photo ?? null;
+    if (cut && (result.sure || !automatic)) picture = cut;
+    else if (result) message = 'Hindi sigurado sa background, kaya hindi ito inalis.';
+    cutNote.textContent = message;
+    drawPreview();
+    drawCutButton();
+  }
+
+  function usePhoto(photo) {
+    original = picture = photo;
+    cut = cutting = null;
+    cutNote.textContent = '';
+    drawPreview();
+    drawCutButton();
+    if (photo) removeBackground(true);
+  }
 
   const note = h('p', { className: 'note', role: 'alert' });
   const save = h('button', { className: 'main' }, 'I-save');
@@ -168,9 +217,8 @@ export async function showEdit(root, id, scanned) {
         if (!file) return;
         save.disabled = true;
         try {
-          picture = await shrinkPhoto(file);
+          usePhoto(await shrinkPhoto(file));
           note.textContent = '';
-          drawPreview();
         } catch {
           note.textContent = 'Hindi mabuksan ang litrato. Pumili ng iba.';
         }
@@ -194,7 +242,7 @@ export async function showEdit(root, id, scanned) {
     const code = normalizeBarcode(barcode.value);
     const mine = ++search;
     const nameFree = () => !name.value.trim() || name.value === filled.name;
-    const pictureFree = () => !picture || picture === filled.picture;
+    const pictureFree = () => !original || original === filled.picture;
     found.textContent = '';
     if (!code || !(nameFree() || pictureFree())) return;
     found.textContent = 'Hinahanap ang produkto…';
@@ -211,7 +259,7 @@ export async function showEdit(root, id, scanned) {
     if (mine !== search || !form.isConnected) return;
     const next = { name: product?.name ?? '', picture: newPicture };
     if (nameFree()) name.value = next.name;
-    if (pictureFree()) { picture = next.picture; drawPreview(); }
+    if (pictureFree()) usePhoto(next.picture);
     filled = next;
     found.textContent = message;
   }
@@ -277,7 +325,7 @@ export async function showEdit(root, id, scanned) {
     },
   },
   h('label', {}, 'Barcode (kung meron)', barcode), scan, found,
-  preview, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
+  preview, cutButton, cutNote, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
   h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category), rows,
   h('button', { type: 'button', onclick: () => addRow(null) }, '+ Isa pang presyo'),
   h('datalist', { id: 'kinds' }, ['Piraso', 'Pakete', 'Tingi'].map(v => h('option', { value: v }))),
