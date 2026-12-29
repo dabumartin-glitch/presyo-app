@@ -1,8 +1,9 @@
-import { CATEGORIES, formatPrice, parsePrice, searchItems, validateItem } from './core.js';
+import { CATEGORIES, formatPrice, normalizeBarcode, parsePrice, searchItems, validateItem } from './core.js';
 import { allItems, deleteItem, getSetting, replaceAll, saveItem, setSetting } from './db.js';
 import { makeBackup, readBackup } from './backup.js';
 import { shrinkPhoto } from './photo.js';
 import { ask, h, say } from './dom.js';
+import { scanBarcode } from './scan.js';
 import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
 import { goBack, render, setUnsaved } from './app.js';
 
@@ -137,7 +138,7 @@ export async function showManage(root) {
   draw('');
 }
 
-export async function showEdit(root, id) {
+export async function showEdit(root, id, scanned) {
   if (!unlocked) return showPin(root);
   const old = id === 'new' ? null : (await allItems()).find(i => i.id === id);
   if (id !== 'new' && !old) {
@@ -182,6 +183,12 @@ export async function showEdit(root, id) {
   const category = h('select', {}, h('option', { value: '' }, 'Pumili'), CATEGORIES.map(c => h('option', { value: c.id }, c.label)));
   category.value = old?.category ?? '';
 
+  const barcode = h('input', { type: 'text', inputMode: 'numeric', value: old?.barcode ?? normalizeBarcode(scanned) ?? '', maxLength: 40, autocomplete: 'off' });
+  const scan = h('button', {
+    type: 'button',
+    onclick: async () => { barcode.value = await scanBarcode() ?? barcode.value; },
+  }, 'I-scan ang barcode');
+
   const rows = h('div', { className: 'price-rows' });
   const addRow = price => {
     const row = h('fieldset', {},
@@ -206,6 +213,7 @@ export async function showEdit(root, id) {
       const item = {
         id: old?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
         name: name.value.trim(), category: category.value, photo: picture, updatedAt: Date.now(),
+        barcode: normalizeBarcode(barcode.value) ?? barcode.value.trim(),
         prices: [...rows.children].map(r => ({
           label: r.querySelector('.kind').value.trim(), centavos: parsePrice(r.querySelector('.amount').value),
         })),
@@ -214,6 +222,12 @@ export async function showEdit(root, id) {
       if (errors.length) { note.textContent = errors.join(' '); return; }
       save.disabled = true;
       try {
+        const same = (await allItems()).find(i => i.id !== item.id && item.barcode && i.barcode === item.barcode);
+        if (same) {
+          note.textContent = `Gamit na ng ${same.name} ang barcode na ito.`;
+          save.disabled = false;
+          return;
+        }
         await saveItem(item);
       } catch {
         note.textContent = 'Hindi na-save. Baka puno na ang phone. Magbura ng ibang files, saka subukan ulit.';
@@ -226,7 +240,8 @@ export async function showEdit(root, id) {
     },
   },
   preview, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
-  h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category), rows,
+  h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category),
+  h('label', {}, 'Barcode (kung meron)', barcode), scan, rows,
   h('button', { type: 'button', onclick: () => addRow(null) }, '+ Isa pang presyo'),
   h('datalist', { id: 'kinds' }, ['Piraso', 'Pakete', 'Tingi'].map(v => h('option', { value: v }))),
   note, save);

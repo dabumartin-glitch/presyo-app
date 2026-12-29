@@ -1,6 +1,7 @@
-import { CATEGORIES, findItems, formatPrice } from './core.js';
+import { CATEGORIES, findByBarcode, findItems, formatPrice } from './core.js';
 import { allItems } from './db.js';
-import { h } from './dom.js';
+import { ask, h } from './dom.js';
+import { scanBarcode } from './scan.js';
 import { goBack } from './app.js';
 
 const view = { query: '', category: null, scroll: 0 };
@@ -13,7 +14,7 @@ export function forgetPhotos() {
 
 export function photo(item, className) {
   if (!item.photo) {
-    const icon = CATEGORIES.find(c => c.id === item.category)?.icon ?? '🧺';
+    const icon = CATEGORIES.find(c => c.id === item.category)?.icon ?? '📦';
     return h('div', { className: className + ' no-photo', 'aria-hidden': 'true' }, icon);
   }
   let saved = urls.get(item.id);
@@ -55,6 +56,14 @@ function card(item) {
     h('span', { className: 'tag' }, bigPrice(first.centavos), first.label ? h('small', {}, first.label) : null));
 }
 
+async function checkPrice(items) {
+  const code = await scanBarcode();
+  if (!code) return;
+  const item = findByBarcode(items, code);
+  if (item) location.hash = '#/item/' + item.id;
+  else if (await ask(`Wala pa sa listahan ang barcode na ${code}. Idagdag ito?`, 'Idagdag', 'main')) location.hash = '#/edit/new/' + code;
+}
+
 export async function showHome(root) {
   const items = await allItems();
   const list = h('div');
@@ -63,30 +72,40 @@ export async function showHome(root) {
     const { found, category } = findItems(items, view.query, view.category);
     view.category = category;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', choices[i].id === category));
+    const chosen = choices.find(c => c.id && c.id === category);
     if (found.length) list.replaceChildren(h('div', { className: 'cards' }, found.map(card)));
     else list.replaceChildren(h('p', { className: 'empty' }, items.length ? 'Walang nakita' : 'Wala pang paninda'),
       items.length ? '' : h('a', { className: 'button main', href: '#/manage' }, 'Magdagdag'));
+    if (chosen) list.prepend(h('div', { className: 'chosen' }, h('h2', {}, chosen.label),
+      h('button', { type: 'button', onclick: () => choose(null) }, '◀ Bumalik')));
   };
 
-  // New results always start from the first match.
-  const redraw = () => { view.scroll = 0; draw(); scrollTo(0, 0); };
+  // Bring the first result up under the search box, past the category buttons.
+  const redraw = () => {
+    draw();
+    const results = view.query.trim() || view.category;
+    scrollTo(0, results ? list.getBoundingClientRect().top + scrollY - top.offsetHeight - 12 : 0);
+    view.scroll = scrollY;
+  };
+  const choose = category => {
+    view.category = category;
+    view.query = '';
+    search.querySelector('input').value = '';
+    search.querySelector('.clear').hidden = true;
+    redraw();
+  };
 
   const choices = [{ id: null, label: 'Lahat', icon: '🏪' }, ...CATEGORIES];
   const buttons = choices.map(c => h('button', {
-    type: 'button',
-    onclick: () => {
-      view.category = c.id;
-      view.query = '';
-      search.querySelector('input').value = '';
-      search.querySelector('.clear').hidden = true;
-      redraw();
-    },
+    type: 'button', className: c.wide ? 'wide' : '', onclick: () => choose(c.id),
   }, h('span', { 'aria-hidden': 'true' }, c.icon), c.label));
   const search = searchBox(view.query, q => { view.query = q; redraw(); });
+  const top = h('div', { className: 'top' }, search,
+    h('button', { type: 'button', className: 'main scan', 'aria-label': 'I-scan ang barcode', onclick: () => checkPrice(items) }, 'Scan'));
 
   root.append(
     h('header', {}, h('h1', {}, 'Presyo'), h('a', { className: 'button', href: '#/manage', onclick: () => { view.scroll = scrollY; } }, 'Ayusin')),
-    search,
+    top,
     h('div', { className: 'categories' }, buttons),
     list);
   draw();

@@ -26,12 +26,12 @@ export async function render() {
   unsaved = null;
   document.querySelectorAll('dialog').forEach(d => d.close());
 
-  const [, screen, id] = next.split('/');
+  const [, screen, id, extra] = next.split('/');
   const page = h('main');
   let shown;
   try {
     if (screen === 'manage') shown = await showManage(page);
-    else if (screen === 'edit') shown = await showEdit(page, id);
+    else if (screen === 'edit') shown = await showEdit(page, id, extra);
     else {
       lock();
       shown = await (screen === 'item' ? showItem(page, id) : showHome(page));

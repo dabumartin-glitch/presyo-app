@@ -32,7 +32,9 @@ button:disabled { opacity: .5; }
 
 header { display: flex; align-items: center; justify-content: space-between; }
 header .button { width: auto; }
-.search { position: sticky; top: env(safe-area-inset-top); z-index: 1; }
+.top { position: sticky; top: env(safe-area-inset-top); z-index: 1; display: flex; gap: 8px; }
+.search { position: relative; flex: 1; min-width: 0; }
+.scan { width: 92px; flex: none; min-height: 68px; padding: 0; }
 input, select {
   width: 100%; min-height: 68px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 10px;
   background: var(--white); color: var(--ink); font: inherit; font-size: 28px;
@@ -40,10 +42,17 @@ input, select {
 ::placeholder { color: #44566e; opacity: 1; }
 .search input { padding-right: 76px; }
 .clear { position: absolute; right: 2px; top: 2px; width: 64px; border: 0; font-size: 30px; }
-.categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.categories button { flex-direction: column; gap: 0; padding: 6px 0; border-width: 2px; letter-spacing: -.5px; white-space: nowrap; }
-.categories span { font-size: 30px; line-height: 1.2; }
-@media (max-width: 359px) { .categories { grid-template-columns: 1fr 1fr; } }
+.categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.categories button { justify-content: flex-start; gap: 6px; border-width: 2px; padding: 4px 6px; line-height: 1.1; letter-spacing: -.5px; text-align: left; }
+.categories .wide { grid-column: 1 / -1; }
+.categories span { font-size: 24px; line-height: 1; }
+.chosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.chosen h2 { font-size: 26px; line-height: 1.1; }
+.chosen button { width: auto; flex: none; }
+@media (max-width: 359px) {
+  .categories button { flex-direction: column; justify-content: center; gap: 2px; text-align: center; }
+  .chosen h2 { font-size: 22px; }
+}
 
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .card { display: flex; flex-direction: column; background: var(--white); color: inherit; text-decoration: none; border-radius: 6px; overflow: hidden; }
@@ -87,3 +96,11 @@ fieldset:only-child .remove { display: none; }
 dialog { width: min(92vw, 480px); margin: auto; padding: 20px; border: 0; border-radius: 12px; color: var(--ink); font-size: 26px; }
 dialog::backdrop { background: rgb(10 31 61 / .7); }
 dialog button { margin-top: 14px; }
+
+.scanner { width: 100vw; max-width: 640px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; padding: 12px; background: var(--ground); }
+.scanner[open] { display: flex; flex-direction: column; gap: 12px; }
+.scanner button { margin: 0; flex: none; }
+.view { position: relative; flex: 1; min-height: 120px; overflow: hidden; border-radius: 6px; background: #000; }
+.view video { width: 100%; height: 100%; object-fit: cover; }
+/* The yellow frame shows where to hold the barcode. */
+.view::after { content: ''; position: absolute; inset: 30% 8%; border: 6px solid var(--tag); border-radius: 10px; }

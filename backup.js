@@ -1,4 +1,4 @@
-import { validateItem } from './core.js';
+import { normalizeBarcode, validateItem } from './core.js';
 
 async function toDataUrl(blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -28,6 +28,7 @@ export async function readBackup(text) {
     return {
       id: raw.id, name: raw.name, category: raw.category, updatedAt: Number(raw.updatedAt) || 0,
       prices: raw.prices.map(({ label, centavos }) => ({ label, centavos })),
+      barcode: normalizeBarcode(raw.barcode) ?? '',
       photo: raw.photo ? toBlob(raw.photo) : null,
     };
   });

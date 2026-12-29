@@ -1,8 +1,8 @@
 // Change this number whenever any app file changes, so phones pick up the new version.
-const CACHE = 'presyo-3';
+const CACHE = 'presyo-4';
 const FILES = [
   './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './db.js', './dom.js',
-  './manage.js', './photo.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
+  './manage.js', './photo.js', './scan.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
 ];
 
 const saveFiles = () => caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))));

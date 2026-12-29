@@ -2,8 +2,13 @@ export const CATEGORIES = [
   { id: 'inumin', label: 'Inumin', icon: '🥤' },
   { id: 'meryenda', label: 'Meryenda', icon: '🍪' },
   { id: 'delata', label: 'De lata', icon: '🥫' },
+  { id: 'noodles', label: 'Noodles', icon: '🍜' },
+  { id: 'lutuin', label: 'Lutuin', icon: '🍚' },
+  { id: 'sabon', label: 'Sabon pang tao', icon: '🧼' },
+  { id: 'yosi', label: 'Yosi/Alak', icon: '🚬' },
+  { id: 'laundry', label: 'Panlaba/Dishwashing', icon: '👕', wide: true },
   { id: 'load', label: 'Load', icon: '📱' },
-  { id: 'iba', label: 'Iba pa', icon: '🧺' },
+  { id: 'iba', label: 'Iba pa', icon: '📦' },
 ];
 
 const MAX_CENTAVOS = 99999999;
@@ -38,11 +43,24 @@ export function findItems(items, query, category) {
   return all.length ? { found: all, category: null } : { found, category };
 }
 
+export function normalizeBarcode(text) {
+  const code = String(text ?? '').replace(/\s/g, '');
+  if (!/^[0-9A-Za-z-]{4,40}$/.test(code)) return null;
+  // A 12-digit code is the same product as its 13-digit form with a leading zero.
+  return /^\d{12}$/.test(code) ? '0' + code : code;
+}
+
+export function findByBarcode(items, text) {
+  const code = normalizeBarcode(text);
+  return code ? items.find(i => i.barcode === code) : undefined;
+}
+
 export function validateItem(draft) {
   const errors = [];
   if (typeof draft?.name !== 'string' || !draft.name.trim()) errors.push('Ilagay ang pangalan ng paninda.');
   if (!CATEGORIES.some(c => c.id === draft?.category)) errors.push('Pumili ng uri ng paninda.');
   if (!Array.isArray(draft?.prices) || !draft.prices.length || !draft.prices.every(p => isPrice(p?.centavos)))
     errors.push('Ilagay ang tamang presyo. Halimbawa: 25 o 12.50');
+  if (draft?.barcode && !normalizeBarcode(draft.barcode)) errors.push('Mali ang barcode. I-scan ulit o burahin.');
   return errors;
 }
