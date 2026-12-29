@@ -1,4 +1,5 @@
 import { normalizeBarcode } from './core.js';
+import { numberKeys } from './keyboard.js';
 import { h } from './dom.js';
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
@@ -20,7 +21,7 @@ export function scanBarcode() {
     const video = h('video', { muted: true, playsInline: true, autoplay: true });
     const view = h('div', { className: 'view' }, video);
     const hint = h('p', { role: 'status' }, 'Itapat ang barcode sa dilaw na kahon.');
-    const input = h('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 40, 'aria-label': 'Numero ng barcode' });
+    const input = h('input', { type: 'text', inputMode: 'none', autocomplete: 'off', maxLength: 40, 'aria-label': 'Numero ng barcode' });
     const form = h('form', {
       hidden: true,
       onsubmit: e => {
@@ -29,7 +30,7 @@ export function scanBarcode() {
         if (code) finish(code);
         else hint.textContent = 'I-type ang numero sa ilalim ng barcode.';
       },
-    }, input, h('button', { className: 'main' }, 'OK'));
+    }, input, numberKeys(input), h('button', { className: 'main' }, 'OK'));
     const typeButton = h('button', { type: 'button', onclick: () => showTyping('I-type ang numero sa ilalim ng barcode.') }, 'I-type ang numero');
     const box = h('dialog', { className: 'scanner' }, hint, view, typeButton, form,
       h('button', { type: 'button', className: 'back', onclick: () => box.close() }, '◀ Bumalik'));

@@ -1,25 +1,32 @@
 import { CATEGORIES, findByBarcode, formatPrice, searchItems } from './core.js';
 import { allItems } from './db.js';
 import { ask, h } from './dom.js';
+import { letterKeys } from './keyboard.js';
 import { scanBarcode } from './scan.js';
-import { cameFrom, goBack } from './app.js';
+import { openTally } from './kuwenta.js';
+import { totalOf } from './tally.js';
+import { goBack } from './app.js';
 
 // Kept while a price is open, so going back shows the same list in the same place.
 const view = { query: '', scroll: 0 };
 
+const tile = (x, y) => `M${x + 3} ${y}h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12a3 3 0 0 1 3-3z`;
 const ICONS = {
-  pictures: 'M3 3h7.5v7.5H3zM13.5 3H21v7.5h-7.5zM3 13.5h7.5V21H3zM13.5 13.5H21V21h-7.5z',
-  keys: 'M4 6h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10',
-  barcode: 'M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10.5 8v8M14 8v8M17 8v8',
+  categories: tile(4, 4) + tile(26, 4) + tile(4, 26) + tile(26, 26),
+  search: 'M20 3a17 17 0 1 0 10.2 30.6l10 10a3.4 3.4 0 0 0 4.8-4.8l-10-10A17 17 0 0 0 20 3zm0 6.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21z',
+  barcode: 'M3 3h12v5H8v7H3zM33 3h12v12h-5V8h-7zM3 33h5v7h7v5H3zM40 33h5v12H33v-5h7zM12 13h4v22h-4zM19 13h2.5v22H19zM24.5 13h4.5v22h-4.5zM32 13h4v22h-4z',
+  back: 'M22 6L4 24l18 18V31h22V17H22z',
+  total: 'M12 3h24a4 4 0 0 1 4 4v34a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm2 6v9h20V9zM14 23v5h5v-5zm7.5 0v5h5v-5zm7.5 0v5h5v-5zM14 33v5h5v-5zm7.5 0v5h5v-5zm7.5 0v5h5v-5z',
+  customer: 'M18 5a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM2 42q0-16 16-16t16 16zM36 12h4v6h6v4h-6v6h-4v-6h-6v-4h6z',
 };
-function icon(name) {
+export function icon(name) {
   const make = (tag, props) => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const [key, value] of Object.entries(props)) el.setAttribute(key, value);
     return el;
   };
-  const svg = make('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-  svg.append(make('path', { d: ICONS[name] }));
+  const svg = make('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' });
+  svg.append(make('path', { d: ICONS[name], 'fill-rule': 'evenodd' }));
   return svg;
 }
 
@@ -43,22 +50,22 @@ export function photo(item, className) {
   return h('img', { className, loading: 'lazy', decoding: 'async', alt: '', src: saved.url });
 }
 
-export function searchBox(value, onChange) {
+export function searchBox(value, onChange, inputMode = 'text') {
   const input = h('input', {
-    type: 'text', value, placeholder: 'Hanapin', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Hanapin ang paninda',
+    type: 'text', value, inputMode, placeholder: 'Hanapin', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Hanapin ang paninda',
     oninput: () => { clear.hidden = !input.value; onChange(input.value); },
     onkeydown: e => { if (e.key === 'Enter') input.blur(); },
   });
   const clear = h('button', {
     type: 'button', className: 'clear', hidden: !value, 'aria-label': 'Alisin ang hinahanap',
-    onclick: () => { input.value = ''; clear.hidden = true; onChange(''); input.focus(); },
+    onclick: () => { input.value = ''; clear.hidden = true; onChange(''); input.focus(); input.click(); }, // The click brings back the in-app keys.
   }, '✕');
   return h('div', { className: 'search' }, input, clear);
 }
 
 // A price must never wrap: "₱190." with the 50 on the next line reads as the wrong price.
 // Its length is handed to the stylesheet, which shrinks long prices to fit one line.
-function bigPrice(centavos) {
+export function bigPrice(centavos) {
   const text = formatPrice(centavos);
   const el = h('b', {}, text);
   el.style.setProperty('--length', text.length - 0.5 * text.replace(/[^.,]/g, '').length);
@@ -74,29 +81,39 @@ function card(item) {
       h('span', { className: 'tag' }, first.label ? h('small', {}, first.label) : null, bigPrice(first.centavos))));
 }
 
-async function checkPrice(items) {
+// Scans one barcode and says which screen to open next, or null if the person went back.
+export async function scanItem(items) {
   const code = await scanBarcode();
-  if (!code) return;
+  if (!code) return null;
   const item = findByBarcode(items, code);
-  if (item) location.hash = '#/item/' + item.id;
-  else if (await ask(`Wala pa sa listahan ang barcode na ${code}. Idagdag ito?`, 'Idagdag', 'main')) location.hash = '#/edit/new/' + code;
+  if (item) return '/item/' + item.id;
+  return await ask(`Wala pa sa listahan ang barcode na ${code}. Idagdag ito?`, 'Idagdag', 'main') ? '/edit/new/' + code : null;
 }
 
 const cards = items => h('div', { className: 'cards' }, items.map(card));
 const nothing = text => h('p', { className: 'empty' }, text);
 
+const mark = name => h('i', {}, icon(name));
+
 export async function showHome(root) {
-  const items = await allItems();
+  const [items, tally] = await Promise.all([allItems(), openTally()]);
+  const scan = async () => {
+    const found = await scanItem(items);
+    if (found) location.hash = '#' + found;
+  };
   const fresh = () => { view.query = ''; view.scroll = 0; };
   root.className = 'home';
   root.append(
     h('h1', {}, "MA' MAGKANO?"),
+    // An unfinished total stays in sight, so it is not mixed into the next customer's.
+    tally.length ? h('a', { className: 'going', href: '#/kuwenta' },
+      h('span', {}, 'Kuwenta', h('small', {}, `${tally.length} paninda`)), h('span', { className: 'tag' }, bigPrice(totalOf(tally)))) : '',
     ...(items.length ? [
-      h('a', { className: 'button way pictures', href: '#/uri' }, icon('pictures'), 'Tingnan ang litrato'),
-      h('a', { className: 'button way', href: '#/hanap', onclick: fresh }, icon('keys'), 'I-type ang pangalan'),
+      h('a', { className: 'button way green', href: '#/uri' }, mark('categories'), 'Search by Categories'),
+      h('a', { className: 'button way orange', href: '#/hanap', onclick: fresh }, mark('search'), 'Search Manually'),
     ] : [nothing('Wala pang paninda'), h('a', { className: 'button main', href: '#/manage' }, 'Magdagdag')]),
-    h('button', { type: 'button', className: 'way main', onclick: () => checkPrice(items) }, icon('barcode'), 'I-scan ang barcode'),
-    h('a', { className: 'button edit', href: '#/manage' }, 'Ayusin'));
+    h('button', { type: 'button', className: 'way', onclick: scan }, mark('barcode'), 'SCAN BARCODE'),
+    h('a', { className: 'button edit', href: '#/manage' }, 'Settings'));
 }
 
 const KINDS = [{ id: 'lahat', label: 'Lahat', icon: '🏪' }, ...CATEGORIES];
@@ -127,30 +144,19 @@ export async function showFind(root) {
     const found = searchItems(items, view.query);
     list.replaceChildren(found.length ? cards(found) : nothing('Walang nakita'));
   };
-  const search = searchBox(view.query, query => { view.query = query; draw(); scrollTo(0, 0); });
-  root.append(h('div', { className: 'top' }, search), list, foot('/'));
+  const search = searchBox(view.query, query => { view.query = query; draw(); scrollTo(0, 0); }, 'none');
+  const input = search.querySelector('input');
+  const keys = letterKeys(input);
+  // Coming back from a price: leave the room to the results.
+  keys.hidden = Boolean(view.query);
+  root.append(h('div', { className: 'top' }, search), list, h('div', { className: 'foot' }, keys, backButton('/')));
   draw();
   return () => {
     scrollTo(0, view.scroll);
-    if (!view.query && !view.scroll) search.querySelector('input').focus();
+    if (!keys.hidden) input.focus();
   };
 }
 
-export const backButton = parent =>
-  h('button', { type: 'button', className: 'back', onclick: () => goBack(parent) }, '◀ Bumalik');
+export const backButton = (parent, small) =>
+  h('button', { type: 'button', className: small ? 'half' : 'back', onclick: () => goBack(parent) }, small ? [icon('back'), 'Bumalik'] : '◀ Bumalik');
 const foot = parent => h('div', { className: 'foot' }, backButton(parent));
-
-export async function showItem(root, id) {
-  const item = (await allItems()).find(i => i.id === id);
-  if (!item) {
-    root.append(h('p', { className: 'empty' }, 'Wala na ang panindang ito'), foot('/'));
-    return;
-  }
-  root.className = 'item';
-  root.append(
-    photo(item, item.prices.length > 1 ? 'big short' : 'big'),
-    h('h1', { className: item.name.length > 40 ? 'long' : '' }, item.name),
-    h('div', { className: 'prices' }, item.prices.map(p =>
-      h('p', { className: 'tag' }, p.label ? h('small', {}, p.label) : null, bigPrice(p.centavos)))),
-    foot(/^\/(uri\/|hanap)/.test(cameFrom()) ? cameFrom() : '/'));
-}

@@ -1,5 +1,5 @@
 import { CATEGORIES, formatPrice, normalizeBarcode, parsePrice, searchItems, validateItem } from './core.js';
-import { allItems, deleteItem, getSetting, replaceAll, saveItem, setSetting } from './db.js';
+import { allItems, deleteItem, replaceAll, saveItem } from './db.js';
 import { makeBackup, readBackup } from './backup.js';
 import { shrinkPhoto } from './photo.js';
 import { ask, h, say } from './dom.js';
@@ -9,75 +9,6 @@ import { cutOut } from './cutout.js';
 import { lookupProduct } from './lookup.js';
 import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
 import { goBack, render, setUnsaved } from './app.js';
-
-let unlocked = false;
-export const lock = () => { unlocked = false; };
-
-async function showPin(root) {
-  const saved = await getSetting('pin');
-  let first = null;
-  let typed = '';
-  const title = h('h1', {}, saved ? 'Ilagay ang PIN' : 'Gumawa ng PIN');
-  const note = h('p', { className: 'note', role: 'status' }, saved ? '' : 'Pumili ng 4 na numero. Tandaan ito.');
-  const dots = h('p', { className: 'dots', 'aria-hidden': 'true' });
-  const draw = () => { dots.textContent = '●'.repeat(typed.length) + '○'.repeat(4 - typed.length); };
-
-  async function press(digit) {
-    if (typed.length === 4) return;
-    typed += digit;
-    draw();
-    if (typed.length < 4) return;
-    const pin = typed;
-    if (saved ? pin === saved : pin === first) {
-      try {
-        if (!saved) await setSetting('pin', pin);
-      } catch {
-        typed = ''; draw();
-        note.textContent = 'Hindi na-save ang PIN. Baka puno na ang phone.';
-        return;
-      }
-      unlocked = true;
-      render();
-      return;
-    }
-    typed = '';
-    if (saved) note.textContent = 'Mali ang PIN. Subukan ulit.';
-    else if (first === null) {
-      first = pin;
-      title.textContent = 'Ulitin ang PIN';
-      note.textContent = 'Ilagay ulit ang parehong 4 na numero.';
-    } else {
-      first = null;
-      title.textContent = 'Gumawa ng PIN';
-      note.textContent = 'Hindi magkapareho. Magsimula ulit.';
-    }
-    draw();
-  }
-
-  const key = d => h('button', { type: 'button', onclick: () => press(d) }, d);
-  draw();
-  root.append(title, note, dots,
-    h('div', { className: 'pad' }, [...'123456789'].map(key), h('span'), key('0'),
-      h('button', { type: 'button', 'aria-label': 'Burahin ang huling numero', onclick: () => { if (typed.length < 4) { typed = typed.slice(0, -1); draw(); } } }, '⌫')),
-    saved ? h('button', { type: 'button', onclick: () => showForgot(root) }, 'Nakalimutan ang PIN?') : '',
-    h('div', { className: 'foot' }, backButton('/')));
-}
-
-function showForgot(root) {
-  const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters' });
-  const note = h('p', { className: 'note', role: 'status' });
-  root.replaceChildren(h('h1', {}, 'Bagong PIN'),
-    h('form', {
-      onsubmit: async e => {
-        e.preventDefault();
-        if (input.value.trim().toUpperCase() !== 'BAGO') { note.textContent = 'I-type ang salitang BAGO.'; return; }
-        await setSetting('pin', null);
-        render();
-      },
-    }, h('label', {}, 'I-type ang BAGO para gumawa ng bagong PIN. Hindi mawawala ang mga paninda.', input), note,
-    h('button', { className: 'main' }, 'Ituloy')),
-    h('div', { className: 'foot' }, backButton('/')));
-}
 
 async function backup() {
   try {
@@ -122,7 +53,6 @@ async function restore(file) {
 }
 
 export async function showManage(root) {
-  if (!unlocked) return showPin(root);
   const items = await allItems();
   const list = h('div', { className: 'rows' });
   const draw = query => list.replaceChildren(...searchItems(items, query, null).map(item =>
@@ -132,7 +62,7 @@ export async function showManage(root) {
     type: 'file', hidden: true,
     onchange: () => { const [file] = picker.files; picker.value = ''; if (file) restore(file); },
   });
-  root.append(h('h1', {}, 'Ayusin ang paninda'),
+  root.append(h('h1', {}, 'Settings'),
     h('a', { className: 'button main', href: '#/edit/new' }, '+ Magdagdag'),
     items.length ? h('button', { type: 'button', onclick: backup }, 'Mag-backup') : '',
     h('button', { type: 'button', onclick: () => picker.click() }, 'Ibalik ang backup'), picker,
@@ -142,7 +72,6 @@ export async function showManage(root) {
 }
 
 export async function showEdit(root, id, scanned) {
-  if (!unlocked) return showPin(root);
   const old = id === 'new' ? null : (await allItems()).find(i => i.id === id);
   if (id !== 'new' && !old) {
     root.append(h('p', { className: 'empty' }, 'Wala na ang panindang ito'), backButton('/manage'));
