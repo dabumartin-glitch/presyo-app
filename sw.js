@@ -1,9 +1,9 @@
 // Change this number whenever any app file changes, so phones pick up the new version.
-const CACHE = 'presyo-6';
+const CACHE = 'presyo-7';
 // The large background removal files are saved on first use. Change this number only when they change.
 const CUTOUT = 'presyo-cutout-1';
 const FILES = [
-  './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './cutout.js', './db.js', './dom.js', './lookup.js',
+  './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './crop-math.js', './crop.js', './cutout.js', './db.js', './dom.js', './lookup.js',
   './manage.js', './photo.js', './scan.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
 ];
 

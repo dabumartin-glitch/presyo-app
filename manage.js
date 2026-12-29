@@ -4,6 +4,7 @@ import { makeBackup, readBackup } from './backup.js';
 import { shrinkPhoto } from './photo.js';
 import { ask, h, say } from './dom.js';
 import { scanBarcode } from './scan.js';
+import { cropPhoto } from './crop.js';
 import { cutOut } from './cutout.js';
 import { lookupProduct } from './lookup.js';
 import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
@@ -149,6 +150,7 @@ export async function showEdit(root, id, scanned) {
   }
 
   let original = old?.photo ?? null;
+  let full = original; // before cropping, so a crop can be redone
   let cut = null;
   let picture = original;
   let cutting = null;
@@ -169,7 +171,9 @@ export async function showEdit(root, id, scanned) {
     drawPreview();
     drawCutButton();
   } });
+  const cropButton = h('button', { type: 'button', onclick: () => crop(full).catch(() => { cutNote.textContent = 'Hindi mabuksan ang litrato.'; }) }, 'I-crop at i-zoom');
   const drawCutButton = () => {
+    cropButton.hidden = !original;
     cutButton.hidden = !original;
     cutButton.disabled = cutting === original;
     cutButton.textContent = cutButton.disabled ? 'Inaalis ang background…' : cut && picture === cut ? 'Ibalik ang dati' : 'Alisin ang background';
@@ -197,13 +201,21 @@ export async function showEdit(root, id, scanned) {
     drawCutButton();
   }
 
-  function usePhoto(photo) {
+  async function crop(whole) {
+    const photo = await cropPhoto(whole);
+    if (!photo || !form.isConnected) return;
+    usePhoto(photo, whole);
+  }
+
+  function usePhoto(photo, whole = photo) {
     original = picture = photo;
+    full = whole;
     cut = cutting = null;
     cutNote.textContent = '';
     drawPreview();
     drawCutButton();
-    if (photo) removeBackground(true);
+    // A saved photo may already have had its background removed, so cropping it changes nothing else.
+    if (photo && whole !== old?.photo) removeBackground(true);
   }
 
   const note = h('p', { className: 'note', role: 'alert' });
@@ -217,7 +229,7 @@ export async function showEdit(root, id, scanned) {
         if (!file) return;
         save.disabled = true;
         try {
-          usePhoto(await shrinkPhoto(file));
+          await crop(await shrinkPhoto(file, 2000));
           note.textContent = '';
         } catch {
           note.textContent = 'Hindi mabuksan ang litrato. Pumili ng iba.';
@@ -325,7 +337,7 @@ export async function showEdit(root, id, scanned) {
     },
   },
   h('label', {}, 'Barcode (kung meron)', barcode), scan, found,
-  preview, cutButton, cutNote, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
+  preview, cutButton, cutNote, cropButton, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
   h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category), rows,
   h('button', { type: 'button', onclick: () => addRow(null) }, '+ Isa pang presyo'),
   h('datalist', { id: 'kinds' }, ['Piraso', 'Pakete', 'Tingi'].map(v => h('option', { value: v }))),
