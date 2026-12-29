@@ -1,7 +1,8 @@
 :root {
   --ink: #0a1f3d;
   --blue: #0b3b7a;
-  --ground: #dfebf5;
+  --ground: #f3f6f9;
+  --green: #17603a;
   --white: #fff;
   --tag: #ffd60a;
   --red: #8f1010;
@@ -25,7 +26,7 @@ button, .button {
 }
 button:active, .button:active, .card:active, .row:active { transform: scale(.98); }
 button:disabled { opacity: .5; }
-.main, .back, [aria-pressed=true] { background: var(--blue); color: var(--white); }
+.main, .back { background: var(--blue); color: var(--white); }
 .main, .back { min-height: 76px; font-size: 28px; }
 .danger { border-color: var(--red); background: var(--red); color: var(--white); }
 :focus-visible { outline: 5px solid #d14900; outline-offset: 2px; }
@@ -34,7 +35,6 @@ header { display: flex; align-items: center; justify-content: space-between; }
 header .button { width: auto; }
 .top { position: sticky; top: env(safe-area-inset-top); z-index: 1; display: flex; gap: 8px; }
 .search { position: relative; flex: 1; min-width: 0; }
-.scan { width: 92px; flex: none; min-height: 68px; padding: 0; }
 input, select {
   width: 100%; min-height: 68px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 10px;
   background: var(--white); color: var(--ink); font: inherit; font-size: 28px;
@@ -43,32 +43,39 @@ input, select {
 .search input { padding-right: 76px; }
 .clear { position: absolute; right: 2px; top: 2px; width: 64px; border: 0; font-size: 30px; }
 .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.categories button { justify-content: flex-start; gap: 6px; border-width: 2px; padding: 4px 6px; line-height: 1.1; letter-spacing: -.5px; text-align: left; }
+.categories .button { justify-content: flex-start; gap: 6px; min-height: 72px; border-width: 2px; padding: 4px 6px; line-height: 1.1; letter-spacing: -.5px; text-align: left; }
 .categories .wide { grid-column: 1 / -1; }
 .categories span { font-size: 24px; line-height: 1; }
-.chosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.chosen h2 { font-size: 26px; line-height: 1.1; }
-.chosen button { width: auto; flex: none; }
+.home h1 { text-align: center; }
+.way { flex: 1; flex-direction: column; gap: 6px; min-height: 104px; border-radius: 18px; font-size: 32px; line-height: 1.1; }
+.way svg { width: min(76px, 9dvh); height: min(76px, 9dvh); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pictures { border-color: var(--green); background: var(--green); color: var(--white); }
+/* The gap keeps a thumb aiming for the scanner off the edit screens. */
+@media (max-height: 640px) { .way { flex-direction: row; min-height: 88px; font-size: 28px; } .way svg { flex: none; width: 48px; height: 48px; } }
+.home .edit { margin-top: 16px; border-width: 2px; }
 @media (max-width: 359px) {
-  .categories button { flex-direction: column; justify-content: center; gap: 2px; text-align: center; }
-  .chosen h2 { font-size: 22px; }
+  .categories .button { flex-direction: column; justify-content: center; gap: 2px; text-align: center; }
 }
 
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.card { display: flex; flex-direction: column; background: var(--white); color: inherit; text-decoration: none; border-radius: 6px; overflow: hidden; }
-.thumb { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.cards { display: grid; gap: 12px; }
+.card { display: flex; align-items: center; min-height: 144px; border: 2px solid #b9c9da; border-radius: 14px; background: var(--white); color: inherit; text-decoration: none; overflow: hidden; }
+.thumb { flex: none; width: 128px; height: 140px; object-fit: contain; }
 .no-photo { display: grid; place-items: center; background: #c3d8ea; font-size: 72px; }
-.card .name { flex: 1; padding: 8px 10px; }
+.about { flex: 1; min-width: 0; display: grid; gap: 8px; padding: 8px 0 8px 8px; }
+@media (max-width: 359px) { .thumb { width: 104px; } .card { --beside: 188px; } }
+.name { padding-right: 8px; font-size: 26px; line-height: 1.15; }
 
 /* The yellow price tag, cut like the cardboard ones on store shelves. It is used for prices only. */
 .tag { background: var(--tag); color: #000; padding: 6px 10px 6px 26px; clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%); }
-.tag b { display: block; white-space: nowrap; font-size: min(38px, (50vw - 62px) / (var(--length) * .62)); font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tag b { display: block; white-space: nowrap; font-size: min(54px, (100vw - var(--beside, 212px)) / (var(--length) * .62)); font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .tag small { display: block; font-size: 22px; }
 
-.big { display: block; width: 100%; height: 38dvh; object-fit: contain; background: var(--white); border-radius: 6px; }
+.big { display: block; width: 100%; flex: 1 1 0; min-height: 24dvh; object-fit: contain; background: var(--white); border-radius: 6px; }
 .big.no-photo { display: grid; font-size: 120px; background: #c3d8ea; }
-.big.short { height: 20dvh; }
+.big.short { min-height: 14dvh; }
+.big.short.no-photo { font-size: min(84px, 11dvh); line-height: 1; }
 .item h1 { text-align: center; }
+.item .long { font-size: 26px; }
 .prices { display: grid; gap: 10px; }
 .item .tag { padding: 10px 16px 12px 40px; clip-path: polygon(30px 0, 100% 0, 100% 100%, 30px 100%, 0 50%); text-align: center; }
 .item .tag b { font-size: min(88px, (100vw - 84px) / (var(--length) * .62)); line-height: 1; }

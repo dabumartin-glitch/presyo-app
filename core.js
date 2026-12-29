@@ -35,14 +35,6 @@ export function searchItems(items, query, category) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// A search that finds nothing in the chosen category looks through everything instead.
-export function findItems(items, query, category) {
-  const found = searchItems(items, query, category);
-  if (found.length || !category || !query.trim()) return { found, category };
-  const all = searchItems(items, query, null);
-  return all.length ? { found: all, category: null } : { found, category };
-}
-
 export function normalizeBarcode(text) {
   const code = String(text ?? '').replace(/\s/g, '');
   if (!/^[0-9A-Za-z-]{4,40}$/.test(code)) return null;

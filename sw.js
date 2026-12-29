@@ -1,10 +1,10 @@
 // Change this number whenever any app file changes, so phones pick up the new version.
-const CACHE = 'presyo-7';
+const CACHE = 'presyo-8';
 // The large background removal files are saved on first use. Change this number only when they change.
 const CUTOUT = 'presyo-cutout-1';
 const FILES = [
   './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './crop-math.js', './crop.js', './cutout.js', './db.js', './dom.js', './lookup.js',
-  './manage.js', './photo.js', './scan.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
+  './manage.js', './nav.js', './photo.js', './scan.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
 ];
 
 const saveFiles = () => caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))));

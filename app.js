@@ -1,10 +1,11 @@
 import { ask, h } from './dom.js';
-import { showHome, showItem } from './browse.js';
+import { showFind, showHome, showItem, showKind, showKinds } from './browse.js';
 import { showManage, showEdit, lock } from './manage.js';
+import { createTrail } from './nav.js';
 
 const app = document.getElementById('app');
 let route = null;
-let previous = null;
+const trail = createTrail();
 let turn = 0;
 let hiddenAt = null;
 let unsaved = null;
@@ -15,14 +16,16 @@ export function setUnsaved(check) { unsaved = check; }
 
 // Go to a parent screen without piling up history, so the phone's Back button agrees.
 export function goBack(parent) {
-  if (previous === parent) history.back();
+  if (trail.leaveTo(parent) === 'back') history.back();
   else location.replace('#' + parent);
 }
+export const cameFrom = () => trail.from();
 
 export async function render() {
   const mine = ++turn;
   const next = location.hash.slice(1) || '/';
-  if (next !== route) { previous = route; route = next; }
+  route = next;
+  trail.visit(next);
   unsaved = null;
   document.querySelectorAll('dialog').forEach(d => d.close());
 
@@ -34,7 +37,9 @@ export async function render() {
     else if (screen === 'edit') shown = await showEdit(page, id, extra);
     else {
       lock();
-      shown = await (screen === 'item' ? showItem(page, id) : showHome(page));
+      shown = await (screen === 'item' ? showItem(page, id)
+        : screen === 'uri' ? (id ? showKind(page, id) : showKinds(page))
+        : screen === 'hanap' ? showFind(page) : showHome(page));
     }
   } catch (error) {
     console.error(error);
@@ -65,7 +70,7 @@ document.addEventListener('visibilitychange', () => {
   hiddenAt = null;
   if (away && /^\/(manage|edit)/.test(route)) {
     unsaved = null;
-    location.replace('#/');
+    goBack('/');
   }
 });
 render();
