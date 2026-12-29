@@ -91,7 +91,8 @@ svg { fill: currentColor; }
 .stack .main { min-height: 72px; font-size: 26px; }
 .stack svg { flex: none; width: 42px; height: 42px; }
 .half { flex-direction: column; gap: 2px; min-height: 92px; padding: 4px; line-height: 1.05; }
-@media (max-height: 700px) { .half { flex-direction: row; gap: 8px; min-height: 64px; } .half svg { width: 30px; height: 30px; } .stack .main { min-height: 64px; } .item .big { min-height: 9dvh; } .item > .tag { padding-block: 4px 6px; } .item > .tag b { font-size: min(60px, (100vw - 84px) / (var(--length) * .62)); } .qty button { min-height: 68px; } .sum { font-size: 24px; line-height: 1.1; } main.item { gap: 8px; } }
+.half.green, .half.orange { border-color: var(--color); color: var(--color); }
+@media (max-height: 700px) { .half { flex-direction: row; gap: 8px; min-height: 64px; } .half.green, .half.orange { flex-direction: column; gap: 2px; } .half svg { width: 30px; height: 30px; } .stack .main { min-height: 64px; } .item .big { min-height: 9dvh; } .item > .tag { padding-block: 4px 6px; } .item > .tag b { font-size: min(60px, (100vw - 84px) / (var(--length) * .62)); } .qty button { min-height: 68px; } .sum { font-size: 24px; line-height: 1.1; } main.item { gap: 8px; } }
 @media (max-width: 359px) { .stack .main { font-size: 22px; } }
 
 .qty { display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; gap: 10px; text-align: center; }

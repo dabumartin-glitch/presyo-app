@@ -20,6 +20,10 @@ export function goBack(parent) {
   if (steps) history.go(-steps);
   else location.replace('#' + parent);
 }
+export function goTo(next) {
+  trail.stepOnto(next);
+  location.hash = '#' + next;
+}
 export const cameFrom = () => trail.from();
 
 export async function render() {

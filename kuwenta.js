@@ -2,8 +2,8 @@ import { formatPrice } from './core.js';
 import { allItems, getSetting, setSetting } from './db.js';
 import { ask, h, say } from './dom.js';
 import { MAX_QTY, addLine, setQty, totalOf } from './tally.js';
-import { backButton, bigPrice, icon, photo, scanItem } from './browse.js';
-import { cameFrom, goBack } from './app.js';
+import { backButton, bigPrice, fresh, icon, photo, scanItem } from './browse.js';
+import { cameFrom, goBack, goTo } from './app.js';
 
 const KEY = 'kuwenta';
 // Kept on the phone, so a call or a closed app in the middle of a sale does not lose the list.
@@ -95,6 +95,11 @@ export async function showKuwenta(root) {
     await save([]);
     goBack('/');
   });
+  const search = (route, name, color, label) => h('button', {
+    type: 'button', className: 'half ' + color, onclick: () => { fresh(); goTo(route); },
+  }, icon(name), label);
+  const back = backButton(cameFrom() ?? '/', true);
+  if (!lines.length) back.classList.add('wide');
   root.className = 'kuwenta';
   root.append(
     h('header', {}, h('h1', {}, 'Kuwenta'), lines.length ? h('span', {}, `${lines.length} paninda`) : null),
@@ -107,7 +112,11 @@ export async function showKuwenta(root) {
     h('div', { className: 'foot stack' },
       lines.length ? h('p', { className: 'tag total', role: 'status' }, h('span', {}, 'Total'), bigPrice(totalOf(lines))) : null,
       h('button', { type: 'button', className: 'main', onclick: scan }, icon('barcode'), lines.length ? 'SCAN NEXT' : 'SCAN BARCODE'),
-      backButton(cameFrom() ?? '/', true),
+      ...(items.length ? [
+        search('/uri', 'categories', 'green', 'Search by Categories'),
+        search('/hanap', 'search', 'orange', 'Search Manually'),
+      ] : []),
+      back,
       lines.length ? h('button', { type: 'button', className: 'half', onclick: clear }, icon('customer'), 'Bagong bibili') : null));
 }
 

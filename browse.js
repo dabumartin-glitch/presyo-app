@@ -5,7 +5,7 @@ import { letterKeys } from './keyboard.js';
 import { scanBarcode } from './scan.js';
 import { openTally } from './kuwenta.js';
 import { totalOf } from './tally.js';
-import { goBack } from './app.js';
+import { cameFrom, goBack } from './app.js';
 
 // Kept while a price is open, so going back shows the same list in the same place.
 const view = { query: '', scroll: 0 };
@@ -95,13 +95,16 @@ const nothing = text => h('p', { className: 'empty' }, text);
 
 const mark = name => h('i', {}, icon(name));
 
+export const fresh = () => { view.query = ''; view.scroll = 0; };
+// Searching from the total goes back to the total.
+const searchParent = () => (cameFrom() === '/kuwenta' ? '/kuwenta' : '/');
+
 export async function showHome(root) {
   const [items, tally] = await Promise.all([allItems(), openTally()]);
   const scan = async () => {
     const found = await scanItem(items);
     if (found) location.hash = '#' + found;
   };
-  const fresh = () => { view.query = ''; view.scroll = 0; };
   root.className = 'home';
   root.append(
     h('h1', {}, "MA' MAGKANO?"),
@@ -124,7 +127,7 @@ export function showKinds(root) {
     h('div', { className: 'categories' }, KINDS.map(k => h('a', {
       className: 'button' + (k.wide ? ' wide' : ''), href: '#/uri/' + k.id, onclick: () => { view.scroll = 0; },
     }, h('span', { 'aria-hidden': 'true' }, k.icon), k.label))),
-    foot('/'));
+    foot(searchParent()));
 }
 
 export async function showKind(root, id) {
@@ -149,7 +152,7 @@ export async function showFind(root) {
   const keys = letterKeys(input);
   // Coming back from a price: leave the room to the results.
   keys.hidden = Boolean(view.query);
-  root.append(h('div', { className: 'top' }, search), list, h('div', { className: 'foot' }, keys, backButton('/')));
+  root.append(h('div', { className: 'top' }, search), list, h('div', { className: 'foot' }, keys, backButton(searchParent())));
   draw();
   return () => {
     scrollTo(0, view.scroll);
