@@ -90,8 +90,8 @@ export async function showHome(root) {
   const fresh = () => { view.query = ''; view.scroll = 0; };
   root.className = 'home';
   root.append(
+    h('h1', {}, "MA' MAGKANO?"),
     ...(items.length ? [
-      h('h1', {}, 'Paano hahanapin?'),
       h('a', { className: 'button way pictures', href: '#/uri' }, icon('pictures'), 'Tingnan ang litrato'),
       h('a', { className: 'button way', href: '#/hanap', onclick: fresh }, icon('keys'), 'I-type ang pangalan'),
     ] : [nothing('Wala pang paninda'), h('a', { className: 'button main', href: '#/manage' }, 'Magdagdag')]),

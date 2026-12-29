@@ -1,5 +1,5 @@
 // Change this number whenever any app file changes, so phones pick up the new version.
-const CACHE = 'presyo-8';
+const CACHE = 'presyo-9';
 // The large background removal files are saved on first use. Change this number only when they change.
 const CUTOUT = 'presyo-cutout-1';
 const FILES = [
