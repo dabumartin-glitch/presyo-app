@@ -49,7 +49,7 @@ export async function render() {
     }
   } catch (error) {
     console.error(error);
-    page.replaceChildren(h('p', { className: 'empty' }, 'Hindi mabuksan ang listahan. Isara ang app at buksan ulit.'));
+    page.replaceChildren(h('p', { className: 'empty' }, 'Could not open the list. Close the app and open it again.'));
   }
   if (mine !== turn) return;
   app.replaceChildren(page);
@@ -63,7 +63,7 @@ addEventListener('hashchange', async () => {
   if (next === route || !unsaved?.()) return render();
   // Covers both Bumalik and the phone's Back button: stay on the form and ask first.
   history.pushState(null, '', '#' + route);
-  if (await ask('Hindi pa na-save. Itapon ang binago?', 'Itapon')) {
+  if (await ask('Changes are not saved. Discard them?', 'Discard')) {
     unsaved = null;
     history.back();
   }

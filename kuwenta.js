@@ -2,7 +2,7 @@ import { formatPrice } from './core.js';
 import { allItems, getSetting, setSetting } from './db.js';
 import { ask, h, say } from './dom.js';
 import { MAX_QTY, addLine, setQty, totalOf } from './tally.js';
-import { backButton, bigPrice, fresh, icon, photo, scanItem } from './browse.js';
+import { backButton, bigPrice, countItems, fresh, icon, photo, scanItem } from './browse.js';
 import { cameFrom, goBack, goTo } from './app.js';
 
 const KEY = 'kuwenta';
@@ -16,7 +16,7 @@ const working = action => async e => {
   try { await action(); }
   catch (error) {
     console.error(error);
-    await say('Hindi na-save ang kuwenta. Subukan ulit.');
+    await say('Could not save the sale. Try again.');
   } finally { button.disabled = false; }
 };
 
@@ -25,11 +25,11 @@ function quantity(start, onChange) {
   const number = h('b', {});
   const unit = h('small', {});
   const step = by => () => { qty = Math.min(MAX_QTY, Math.max(1, qty + by)); draw(); };
-  const less = h('button', { type: 'button', 'aria-label': 'Bawasan', onclick: step(-1) }, '−');
-  const more = h('button', { type: 'button', 'aria-label': 'Dagdagan', onclick: step(1) }, '+');
+  const less = h('button', { type: 'button', 'aria-label': 'Less', onclick: step(-1) }, '−');
+  const more = h('button', { type: 'button', 'aria-label': 'More', onclick: step(1) }, '+');
   const draw = () => {
     number.textContent = qty;
-    unit.textContent = onChange(qty) || 'piraso';
+    unit.textContent = onChange(qty) || qty === 1 ? 'piece' : 'pieces';
     less.disabled = qty === 1;
     more.disabled = qty === MAX_QTY;
   };
@@ -46,7 +46,7 @@ export async function showItem(root, id) {
   const items = await allItems();
   const item = items.find(i => i.id === id);
   if (!item) {
-    root.append(h('p', { className: 'empty' }, 'Wala na ang panindang ito'), h('div', { className: 'foot' }, backButton('/')));
+    root.append(h('p', { className: 'empty' }, 'This item is no longer in the list'), h('div', { className: 'foot' }, backButton('/')));
     return;
   }
   const { prices } = item;
@@ -91,7 +91,7 @@ export async function showKuwenta(root) {
     if (found) location.hash = '#' + found;
   };
   const clear = working(async () => {
-    if (!await ask('Burahin ang listahan at magsimula sa zero?', 'Bagong bibili')) return;
+    if (!await ask('Clear this list and start from zero?', 'New Sale')) return;
     await save([]);
     goBack('/');
   });
@@ -102,13 +102,13 @@ export async function showKuwenta(root) {
   if (!lines.length) back.classList.add('wide');
   root.className = 'kuwenta';
   root.append(
-    h('header', {}, h('h1', {}, 'Kuwenta'), lines.length ? h('span', {}, `${lines.length} paninda`) : null),
+    h('header', {}, h('h1', {}, 'Current Sale'), lines.length ? h('span', {}, countItems(lines.length)) : null),
     lines.length ? h('div', { className: 'lines' }, lines.map((line, i) =>
       h('a', { className: 'line', href: '#/linya/' + i },
         photo(items.find(item => item.id === line.id) ?? {}, 'mini'),
         h('span', {}, h('span', { className: 'line-name' }, line.name), line.label ? h('small', {}, line.label) : null,
           h('span', { className: 'line-sum' }, h('small', {}, `${line.qty} × ${formatPrice(line.centavos)}`), h('b', {}, formatPrice(line.qty * line.centavos)))))))
-      : h('p', { className: 'empty' }, 'Wala pang laman'),
+      : h('p', { className: 'empty' }, 'No items yet'),
     h('div', { className: 'foot stack' },
       lines.length ? h('p', { className: 'tag total', role: 'status' }, h('span', {}, 'Total'), bigPrice(totalOf(lines))) : null,
       h('button', { type: 'button', className: 'main', onclick: scan }, icon('barcode'), lines.length ? 'SCAN NEXT' : 'SCAN BARCODE'),
@@ -117,14 +117,14 @@ export async function showKuwenta(root) {
         search('/hanap', 'search', 'orange', 'Search Manually'),
       ] : []),
       back,
-      lines.length ? h('button', { type: 'button', className: 'half', onclick: clear }, icon('customer'), 'Bagong bibili') : null));
+      lines.length ? h('button', { type: 'button', className: 'half', onclick: clear }, icon('customer'), 'New Sale') : null));
 }
 
 export async function showLine(root, index) {
   const [items, lines] = await Promise.all([allItems(), openTally()]);
   const line = lines[index];
   if (!line) {
-    root.append(h('p', { className: 'empty' }, 'Wala na ito sa kuwenta'), h('div', { className: 'foot' }, backButton('/kuwenta')));
+    root.append(h('p', { className: 'empty' }, 'This is no longer in the sale'), h('div', { className: 'foot' }, backButton('/kuwenta')));
     return;
   }
   const sum = h('p', { className: 'sum' });
@@ -136,5 +136,5 @@ export async function showLine(root, index) {
     photo(items.find(item => item.id === line.id) ?? {}, 'big'), title(line.name), priceTag(line), qty.box, sum,
     h('div', { className: 'foot stack' },
       h('button', { type: 'button', className: 'main', onclick: change(qty.value) }, 'OK'),
-      h('button', { type: 'button', className: 'wide', onclick: change(() => 0) }, 'Alisin sa kuwenta')));
+      h('button', { type: 'button', className: 'wide', onclick: change(() => 0) }, 'Remove from Sale')));
 }

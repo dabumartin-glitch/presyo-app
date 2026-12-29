@@ -7,7 +7,7 @@ import { scanBarcode } from './scan.js';
 import { cropPhoto } from './crop.js';
 import { cutOut } from './cutout.js';
 import { lookupProduct } from './lookup.js';
-import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
+import { backButton, countItems, forgetPhotos, icon, photo, searchBox } from './browse.js';
 import { goBack, render, setUnsaved } from './app.js';
 
 async function backup() {
@@ -16,7 +16,7 @@ async function backup() {
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
     const file = new File([await makeBackup(await allItems())], `presyo-${day}.json`, { type: 'application/json' });
     // Phones only allow saving right after a tap, so ask for a fresh one now that the file is ready.
-    if (!await ask('Handa na ang backup.', 'I-save ang file', 'main')) return;
+    if (!await ask('The backup is ready.', 'Save the File', 'main')) return;
     // iPhones save files through the share sheet; elsewhere this is a normal download.
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (error) { if (error.name === 'AbortError') return; }
@@ -24,10 +24,10 @@ async function backup() {
     const url = URL.createObjectURL(file);
     h('a', { href: url, download: file.name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    await say(`Hanapin ang ${file.name} sa Downloads. Kung wala, subukan ulit. Magtago ng kopya sa ibang phone o sa email.`);
+    await say(`Look for ${file.name} in Downloads. If it is not there, try again. Keep a copy on another phone or in your email.`);
   } catch (error) {
     console.error(error);
-    await say('Hindi nagawa ang backup. Subukan ulit.');
+    await say('Could not make the backup. Try again.');
   }
 }
 
@@ -36,20 +36,20 @@ async function restore(file) {
   try {
     items = await readBackup(await file.text());
   } catch {
-    await say('Hindi ito tamang backup. Walang nabago sa mga paninda.');
+    await say('This is not a valid backup file. No items were changed.');
     return;
   }
   const current = (await allItems()).length;
-  if (!await ask(`Papalitan ng ${items.length} paninda mula sa backup ang ${current} paninda ngayon. Ituloy?`, 'Palitan')) return;
+  if (!await ask(`Replace the ${countItems(current)} here now with ${countItems(items.length)} from the backup?`, 'Replace')) return;
   try {
     await replaceAll(items);
   } catch {
-    await say('Hindi naibalik ang backup. Walang nabago sa mga paninda.');
+    await say('Could not restore the backup. No items were changed.');
     return;
   }
   forgetPhotos();
   await render();
-  await say('Naibalik na ang mga paninda.');
+  await say('The items are restored.');
 }
 
 export async function showManage(root) {
@@ -63,9 +63,9 @@ export async function showManage(root) {
     onchange: () => { const [file] = picker.files; picker.value = ''; if (file) restore(file); },
   });
   root.append(h('h1', {}, 'Settings'),
-    h('a', { className: 'button main', href: '#/edit/new' }, '+ Magdagdag'),
-    items.length ? h('button', { type: 'button', onclick: backup }, 'Mag-backup') : '',
-    h('button', { type: 'button', onclick: () => picker.click() }, 'Ibalik ang backup'), picker,
+    h('a', { className: 'button main', href: '#/edit/new' }, '+ Add Item'),
+    items.length ? h('button', { type: 'button', onclick: backup }, 'Back Up') : '',
+    h('button', { type: 'button', onclick: () => picker.click() }, 'Restore Backup'), picker,
     items.length ? searchBox('', draw) : '', list,
     h('div', { className: 'foot' }, backButton('/')));
   draw('');
@@ -74,7 +74,7 @@ export async function showManage(root) {
 export async function showEdit(root, id, scanned) {
   const old = id === 'new' ? null : (await allItems()).find(i => i.id === id);
   if (id !== 'new' && !old) {
-    root.append(h('p', { className: 'empty' }, 'Wala na ang panindang ito'), backButton('/manage'));
+    root.append(h('p', { className: 'empty' }, 'This item is no longer in the list'), backButton('/manage'));
     return;
   }
 
@@ -88,7 +88,7 @@ export async function showEdit(root, id, scanned) {
   const drawPreview = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = picture && URL.createObjectURL(picture);
-    preview.replaceChildren(picture ? h('img', { className: 'big', alt: 'Litrato ng paninda', src: previewUrl }) : 'Wala pang litrato');
+    preview.replaceChildren(picture ? h('img', { className: 'big', alt: 'Item photo', src: previewUrl }) : 'No photo yet');
   };
   drawPreview();
 
@@ -100,12 +100,12 @@ export async function showEdit(root, id, scanned) {
     drawPreview();
     drawCutButton();
   } });
-  const cropButton = h('button', { type: 'button', onclick: () => crop(full).catch(() => { cutNote.textContent = 'Hindi mabuksan ang litrato.'; }) }, 'I-crop at i-zoom');
+  const cropButton = h('button', { type: 'button', onclick: () => crop(full).catch(() => { cutNote.textContent = 'Could not open the photo.'; }) }, 'Crop and Zoom');
   const drawCutButton = () => {
     cropButton.hidden = !original;
     cutButton.hidden = !original;
     cutButton.disabled = cutting === original;
-    cutButton.textContent = cutButton.disabled ? 'Inaalis ang background…' : cut && picture === cut ? 'Ibalik ang dati' : 'Alisin ang background';
+    cutButton.textContent = cutButton.disabled ? 'Removing background…' : cut && picture === cut ? 'Undo' : 'Remove Background';
   };
   drawCutButton();
 
@@ -118,13 +118,13 @@ export async function showEdit(root, id, scanned) {
     try {
       result = await cutOut(source);
     } catch {
-      message = 'Hindi naalis ang background. Kailangan ng internet sa unang beses.';
+      message = 'Could not remove the background. The first time needs internet.';
     }
     if (original !== source || !form.isConnected) return;
     cutting = null;
     cut = result?.photo ?? null;
     if (cut && (result.sure || !automatic)) picture = cut;
-    else if (result) message = 'Hindi sigurado sa background, kaya hindi ito inalis.';
+    else if (result) message = 'The background was not clear, so it was not removed.';
     cutNote.textContent = message;
     drawPreview();
     drawCutButton();
@@ -148,29 +148,27 @@ export async function showEdit(root, id, scanned) {
   }
 
   const note = h('p', { className: 'note', role: 'alert' });
-  const save = h('button', { className: 'main' }, 'I-save');
-  const pick = (label, props) => {
-    const input = h('input', {
-      type: 'file', accept: 'image/*', ...props,
-      onchange: async () => {
-        const [file] = input.files;
-        input.value = '';
-        if (!file) return;
-        save.disabled = true;
-        try {
-          await crop(await shrinkPhoto(file, 2000));
-          note.textContent = '';
-        } catch {
-          note.textContent = 'Hindi mabuksan ang litrato. Pumili ng iba.';
-        }
-        save.disabled = false;
-      },
-    });
-    return h('label', { className: 'button file' }, label, input);
-  };
+  const save = h('button', { className: 'main' }, 'Save');
+  const camera = h('input', {
+    type: 'file', accept: 'image/*', capture: 'environment',
+    onchange: async () => {
+      const [file] = camera.files;
+      camera.value = '';
+      if (!file) return;
+      save.disabled = true;
+      try {
+        await crop(await shrinkPhoto(file, 2000));
+        note.textContent = '';
+      } catch {
+        note.textContent = 'Could not open the photo. Take another one.';
+      }
+      save.disabled = false;
+    },
+  });
+  const takePhoto = h('label', { className: 'button file' }, '📷 Take Photo', camera);
 
   const name = h('input', { type: 'text', value: old?.name ?? '', maxLength: 80, autocomplete: 'off' });
-  const category = h('select', {}, h('option', { value: '' }, 'Pumili'), CATEGORIES.map(c => h('option', { value: c.id }, c.label)));
+  const category = h('select', {}, h('option', { value: '' }, 'Choose'), CATEGORIES.map(c => h('option', { value: c.id }, c.label)));
   category.value = old?.category ?? '';
 
   const barcode = h('input', { type: 'text', inputMode: 'numeric', value: old?.barcode ?? normalizeBarcode(scanned) ?? '', maxLength: 40, autocomplete: 'off', onchange: () => fillIn() });
@@ -186,16 +184,16 @@ export async function showEdit(root, id, scanned) {
     const pictureFree = () => !original || original === filled.picture;
     found.textContent = '';
     if (!code || !(nameFree() || pictureFree())) return;
-    found.textContent = 'Hinahanap ang produkto…';
+    found.textContent = 'Looking up the product…';
     let message;
     let product = null;
     let newPicture = null;
     try {
       product = await lookupProduct(code);
       newPicture = product?.photo ? await shrinkPhoto(product.photo).catch(() => null) : null;
-      message = product ? 'Galing sa Open Food Facts. Tingnan kung tama, saka ilagay ang uri at presyo.' : 'Hindi nakita ang produkto. I-type ang pangalan.';
+      message = product ? 'From Open Food Facts. Check that it is right, then add the category and price.' : 'Product not found. Type the name.';
     } catch {
-      message = 'Hindi makakonekta sa internet. I-type ang pangalan.';
+      message = 'Could not connect to the internet. Type the name.';
     }
     if (mine !== search || !form.isConnected) return;
     const next = { name: product?.name ?? '', picture: newPicture };
@@ -206,26 +204,26 @@ export async function showEdit(root, id, scanned) {
   }
 
   const scan = h('button', {
-    type: 'button',
+    type: 'button', className: 'main scan',
     onclick: async () => {
       const code = await scanBarcode();
       if (!code) return;
       barcode.value = code;
       fillIn();
     },
-  }, 'I-scan ang barcode');
+  }, icon('barcode'), 'Scan Barcode');
 
   const rows = h('div', { className: 'price-rows' });
   const addRow = price => {
     const row = h('fieldset', {},
-      h('label', {}, 'Presyo', h('input', {
+      h('label', {}, 'Price', h('input', {
         className: 'amount', type: 'text', inputMode: 'decimal', autocomplete: 'off', placeholder: '₱',
         value: price ? formatPrice(price.centavos).slice(1) : '',
       })),
-      h('label', {}, 'Para sa (kung kailangan)', h('input', {
-        className: 'kind', type: 'text', maxLength: 20, autocomplete: 'off', placeholder: 'Piraso', value: price?.label ?? '',
+      h('label', {}, 'Per (optional)', h('input', {
+        className: 'kind', type: 'text', maxLength: 20, autocomplete: 'off', placeholder: 'Piece', value: price?.label ?? '',
       })),
-      h('button', { type: 'button', className: 'remove', onclick: () => row.remove() }, 'Alisin ang presyong ito'));
+      h('button', { type: 'button', className: 'remove', onclick: () => row.remove() }, 'Remove This Price'));
     row.querySelector('.kind').setAttribute('list', 'kinds');
     rows.append(row);
   };
@@ -250,13 +248,13 @@ export async function showEdit(root, id, scanned) {
       try {
         const same = (await allItems()).find(i => i.id !== item.id && item.barcode && i.barcode === item.barcode);
         if (same) {
-          note.textContent = `Gamit na ng ${same.name} ang barcode na ito.`;
+          note.textContent = `${same.name} already uses this barcode.`;
           save.disabled = false;
           return;
         }
         await saveItem(item);
       } catch {
-        note.textContent = 'Hindi na-save. Baka puno na ang phone. Magbura ng ibang files, saka subukan ulit.';
+        note.textContent = 'Not saved. The phone may be full. Delete some files, then try again.';
         save.disabled = false;
         return;
       }
@@ -265,23 +263,23 @@ export async function showEdit(root, id, scanned) {
       goBack('/manage');
     },
   },
-  h('label', {}, 'Barcode (kung meron)', barcode), scan, found,
-  preview, cutButton, cutNote, cropButton, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
-  h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category), rows,
-  h('button', { type: 'button', onclick: () => addRow(null) }, '+ Isa pang presyo'),
-  h('datalist', { id: 'kinds' }, ['Piraso', 'Pakete', 'Tingi'].map(v => h('option', { value: v }))),
+  scan, h('label', {}, 'Barcode (optional)', barcode), found,
+  preview, cutButton, cutNote, cropButton, takePhoto,
+  h('label', {}, 'Name', name), h('label', {}, 'Category', category), rows,
+  h('button', { type: 'button', onclick: () => addRow(null) }, '+ Another Price'),
+  h('datalist', { id: 'kinds' }, ['Piece', 'Pack', 'Sachet'].map(v => h('option', { value: v }))),
   note, save);
 
-  root.append(h('h1', {}, old ? 'Baguhin' : 'Bagong paninda'), form);
+  root.append(h('h1', {}, old ? 'Edit Item' : 'New Item'), form);
   if (old) root.append(h('button', {
     type: 'button', className: 'danger',
     onclick: async () => {
-      if (!await ask(`Burahin ang ${old.name}?`, 'Burahin')) return;
-      try { await deleteItem(old.id); } catch { note.textContent = 'Hindi nabura. Subukan ulit.'; return; }
+      if (!await ask(`Delete ${old.name}?`, 'Delete')) return;
+      try { await deleteItem(old.id); } catch { note.textContent = 'Could not delete it. Try again.'; return; }
       setUnsaved(null);
       goBack('/manage');
     },
-  }, 'Burahin'));
+  }, 'Delete'));
   root.append(h('div', { className: 'foot' }, backButton('/manage')));
 
   const typed = () => JSON.stringify([...form.querySelectorAll('input:not([type=file]), select')].map(el => el.value));

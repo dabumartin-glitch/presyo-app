@@ -9,7 +9,7 @@ export async function cropPhoto(photo) {
   const image = await openImage(photo);
   const size = { width: image.naturalWidth, height: image.naturalHeight };
   return new Promise((resolve, reject) => {
-    const canvas = h('canvas', { 'aria-label': 'Litrato' });
+    const canvas = h('canvas', { 'aria-label': 'Photo' });
     const fingers = new Map();
     let side = 0;
     let view = null;
@@ -55,7 +55,7 @@ export async function cropPhoto(photo) {
     };
     canvas.onpointerup = canvas.onpointercancel = e => { fingers.delete(e.pointerId); };
 
-    const smaller = h('button', { type: 'button', onclick: () => step(1 / STEP) }, '− Paliitin');
+    const smaller = h('button', { type: 'button', onclick: () => step(1 / STEP) }, '− Smaller');
     const use = h('button', {
       type: 'button', className: 'main',
       onclick: async () => {
@@ -66,12 +66,12 @@ export async function cropPhoto(photo) {
           box.close();
         } catch (error) { box.remove(); reject(error); }
       },
-    }, 'Gamitin');
+    }, 'Done');
     const box = h('dialog', { className: 'cropper' },
-      h('p', {}, 'Palakihin at igalaw ang litrato.'),
+      h('p', {}, 'Zoom and move the photo.'),
       h('div', { className: 'crop-view' }, canvas),
-      h('div', { className: 'pair' }, smaller, h('button', { type: 'button', onclick: () => step(STEP) }, '+ Palakihin')),
-      h('div', { className: 'pair' }, h('button', { type: 'button', onclick: () => box.close() }, '◀ Bumalik'), use));
+      h('div', { className: 'pair' }, smaller, h('button', { type: 'button', onclick: () => step(STEP) }, '+ Bigger')),
+      h('div', { className: 'pair' }, h('button', { type: 'button', onclick: () => box.close() }, '◀ Back'), use));
     const watch = new ResizeObserver(resize);
     box.onclose = () => { watch.disconnect(); box.remove(); resolve(chosen); };
     document.body.append(box);

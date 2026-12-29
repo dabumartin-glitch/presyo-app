@@ -1,14 +1,14 @@
 export const CATEGORIES = [
-  { id: 'inumin', label: 'Inumin', icon: '🥤' },
-  { id: 'meryenda', label: 'Meryenda', icon: '🍪' },
-  { id: 'delata', label: 'De lata', icon: '🥫' },
+  { id: 'inumin', label: 'Drinks', icon: '🥤' },
+  { id: 'meryenda', label: 'Snacks', icon: '🍪' },
+  { id: 'delata', label: 'Canned Goods', icon: '🥫' },
   { id: 'noodles', label: 'Noodles', icon: '🍜' },
-  { id: 'lutuin', label: 'Lutuin', icon: '🍚' },
-  { id: 'sabon', label: 'Sabon pang tao', icon: '🧼' },
-  { id: 'yosi', label: 'Yosi/Alak', icon: '🚬' },
-  { id: 'laundry', label: 'Panlaba/Dishwashing', icon: '👕', wide: true },
+  { id: 'lutuin', label: 'Cooking Needs', icon: '🍚' },
+  { id: 'sabon', label: 'Bath Soap', icon: '🧼' },
+  { id: 'yosi', label: 'Cigarettes & Liquor', icon: '🚬' },
+  { id: 'laundry', label: 'Laundry/Dishwashing', icon: '👕', wide: true },
   { id: 'load', label: 'Load', icon: '📱' },
-  { id: 'iba', label: 'Iba pa', icon: '📦' },
+  { id: 'iba', label: 'Others', icon: '📦' },
 ];
 
 const MAX_CENTAVOS = 99999999;
@@ -49,10 +49,10 @@ export function findByBarcode(items, text) {
 
 export function validateItem(draft) {
   const errors = [];
-  if (typeof draft?.name !== 'string' || !draft.name.trim()) errors.push('Ilagay ang pangalan ng paninda.');
-  if (!CATEGORIES.some(c => c.id === draft?.category)) errors.push('Pumili ng uri ng paninda.');
+  if (typeof draft?.name !== 'string' || !draft.name.trim()) errors.push('Enter the item name.');
+  if (!CATEGORIES.some(c => c.id === draft?.category)) errors.push('Choose a category.');
   if (!Array.isArray(draft?.prices) || !draft.prices.length || !draft.prices.every(p => isPrice(p?.centavos)))
-    errors.push('Ilagay ang tamang presyo. Halimbawa: 25 o 12.50');
-  if (draft?.barcode && !normalizeBarcode(draft.barcode)) errors.push('Mali ang barcode. I-scan ulit o burahin.');
+    errors.push('Enter a correct price. Example: 25 or 12.50');
+  if (draft?.barcode && !normalizeBarcode(draft.barcode)) errors.push('The barcode is not valid. Scan it again or clear it.');
   return errors;
 }

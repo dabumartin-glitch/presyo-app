@@ -52,12 +52,12 @@ export function photo(item, className) {
 
 export function searchBox(value, onChange, inputMode = 'text') {
   const input = h('input', {
-    type: 'text', value, inputMode, placeholder: 'Hanapin', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Hanapin ang paninda',
+    type: 'text', value, inputMode, placeholder: 'Search', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Search items',
     oninput: () => { clear.hidden = !input.value; onChange(input.value); },
     onkeydown: e => { if (e.key === 'Enter') input.blur(); },
   });
   const clear = h('button', {
-    type: 'button', className: 'clear', hidden: !value, 'aria-label': 'Alisin ang hinahanap',
+    type: 'button', className: 'clear', hidden: !value, 'aria-label': 'Clear the search',
     onclick: () => { input.value = ''; clear.hidden = true; onChange(''); input.focus(); input.click(); }, // The click brings back the in-app keys.
   }, '✕');
   return h('div', { className: 'search' }, input, clear);
@@ -87,8 +87,10 @@ export async function scanItem(items) {
   if (!code) return null;
   const item = findByBarcode(items, code);
   if (item) return '/item/' + item.id;
-  return await ask(`Wala pa sa listahan ang barcode na ${code}. Idagdag ito?`, 'Idagdag', 'main') ? '/edit/new/' + code : null;
+  return await ask(`Barcode ${code} is not in the list yet. Add it?`, 'Add', 'main') ? '/edit/new/' + code : null;
 }
+
+export const countItems = n => `${n} ${n === 1 ? 'item' : 'items'}`;
 
 const cards = items => h('div', { className: 'cards' }, items.map(card));
 const nothing = text => h('p', { className: 'empty' }, text);
@@ -110,20 +112,20 @@ export async function showHome(root) {
     h('h1', {}, "MA' MAGKANO?"),
     // An unfinished total stays in sight, so it is not mixed into the next customer's.
     tally.length ? h('a', { className: 'going', href: '#/kuwenta' },
-      h('span', {}, 'Kuwenta', h('small', {}, `${tally.length} paninda`)), h('span', { className: 'tag' }, bigPrice(totalOf(tally)))) : '',
+      h('span', {}, 'Current Sale', h('small', {}, countItems(tally.length))), h('span', { className: 'tag' }, bigPrice(totalOf(tally)))) : '',
     ...(items.length ? [
       h('a', { className: 'button way green', href: '#/uri' }, mark('categories'), 'Search by Categories'),
       h('a', { className: 'button way orange', href: '#/hanap', onclick: fresh }, mark('search'), 'Search Manually'),
-    ] : [nothing('Wala pang paninda'), h('a', { className: 'button main', href: '#/manage' }, 'Magdagdag')]),
+    ] : [nothing('No items yet'), h('a', { className: 'button main', href: '#/manage' }, 'Add Item')]),
     h('button', { type: 'button', className: 'way', onclick: scan }, mark('barcode'), 'SCAN BARCODE'),
     h('a', { className: 'button edit', href: '#/manage' }, 'Settings'));
 }
 
-const KINDS = [{ id: 'lahat', label: 'Lahat', icon: '🏪' }, ...CATEGORIES];
+const KINDS = [{ id: 'lahat', label: 'All', icon: '🏪' }, ...CATEGORIES];
 
 export function showKinds(root) {
   root.append(
-    h('h1', {}, 'Anong uri?'),
+    h('h1', {}, 'Categories'),
     h('div', { className: 'categories' }, KINDS.map(k => h('a', {
       className: 'button' + (k.wide ? ' wide' : ''), href: '#/uri/' + k.id, onclick: () => { view.scroll = 0; },
     }, h('span', { 'aria-hidden': 'true' }, k.icon), k.label))),
@@ -135,7 +137,7 @@ export async function showKind(root, id) {
   const items = searchItems(await allItems(), '', kind.id === 'lahat' ? null : kind.id);
   root.append(
     h('h1', {}, h('span', { 'aria-hidden': 'true' }, kind.icon + ' '), kind.label),
-    items.length ? cards(items) : nothing('Wala pang paninda rito'),
+    items.length ? cards(items) : nothing('No items here yet'),
     foot('/uri'));
   return () => scrollTo(0, view.scroll);
 }
@@ -145,7 +147,7 @@ export async function showFind(root) {
   const list = h('div');
   const draw = () => {
     const found = searchItems(items, view.query);
-    list.replaceChildren(found.length ? cards(found) : nothing('Walang nakita'));
+    list.replaceChildren(found.length ? cards(found) : nothing('Nothing found'));
   };
   const search = searchBox(view.query, query => { view.query = query; draw(); scrollTo(0, 0); }, 'none');
   const input = search.querySelector('input');
@@ -161,5 +163,5 @@ export async function showFind(root) {
 }
 
 export const backButton = (parent, small) =>
-  h('button', { type: 'button', className: small ? 'half' : 'back', onclick: () => goBack(parent) }, small ? [icon('back'), 'Bumalik'] : '◀ Bumalik');
+  h('button', { type: 'button', className: small ? 'half' : 'back', onclick: () => goBack(parent) }, small ? [icon('back'), 'Back'] : '◀ Back');
 const foot = parent => h('div', { className: 'foot' }, backButton(parent));

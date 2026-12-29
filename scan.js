@@ -20,20 +20,20 @@ export function scanBarcode() {
     let last = null;
     const video = h('video', { muted: true, playsInline: true, autoplay: true });
     const view = h('div', { className: 'view' }, video);
-    const hint = h('p', { role: 'status' }, 'Itapat ang barcode sa dilaw na kahon.');
-    const input = h('input', { type: 'text', inputMode: 'none', autocomplete: 'off', maxLength: 40, 'aria-label': 'Numero ng barcode' });
+    const hint = h('p', { role: 'status' }, 'Point the yellow box at the barcode.');
+    const input = h('input', { type: 'text', inputMode: 'none', autocomplete: 'off', maxLength: 40, 'aria-label': 'Barcode number' });
     const form = h('form', {
       hidden: true,
       onsubmit: e => {
         e.preventDefault();
         const code = normalizeBarcode(input.value);
         if (code) finish(code);
-        else hint.textContent = 'I-type ang numero sa ilalim ng barcode.';
+        else hint.textContent = 'Type the number under the barcode.';
       },
     }, input, numberKeys(input), h('button', { className: 'main' }, 'OK'));
-    const typeButton = h('button', { type: 'button', onclick: () => showTyping('I-type ang numero sa ilalim ng barcode.') }, 'I-type ang numero');
+    const typeButton = h('button', { type: 'button', onclick: () => showTyping('Type the number under the barcode.') }, 'Type the Number');
     const box = h('dialog', { className: 'scanner' }, hint, view, typeButton, form,
-      h('button', { type: 'button', className: 'back', onclick: () => box.close() }, '◀ Bumalik'));
+      h('button', { type: 'button', className: 'back', onclick: () => box.close() }, '◀ Back'));
 
     const finish = code => { result = code; navigator.vibrate?.(80); box.close(); };
     const stopCamera = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
@@ -48,15 +48,15 @@ export function scanBarcode() {
 
     async function start() {
       const reader = await makeReader().catch(() => null);
-      if (!reader) return showTyping('Hindi kaya ng phone na ito ang mag-scan. I-type ang numero sa ilalim ng barcode.');
+      if (!reader) return showTyping('This phone cannot scan. Type the number under the barcode.');
       let opened;
       try {
         opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
       } catch (error) {
         if (!box.open) return;
         return showTyping(error.name === 'NotAllowedError'
-          ? 'Hindi pinayagan ang camera. Payagan ito sa settings ng phone, o i-type ang numero.'
-          : 'Hindi mabuksan ang camera. I-type ang numero sa ilalim ng barcode.');
+          ? 'The camera is not allowed. Allow it in the phone settings, or type the number.'
+          : 'Could not open the camera. Type the number under the barcode.');
       }
       stream = opened;
       // The person may have gone back, or chosen to type, while the phone was asking for permission.

@@ -171,3 +171,4 @@ dialog button { margin-top: 14px; }
 .crop-view canvas { width: 100%; width: min(100cqw, 100cqh); aspect-ratio: 1; border: 4px solid var(--blue); border-radius: 6px; touch-action: none; cursor: grab; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
 @media (max-height: 640px) { .scanner { font-size: 22px; } .scanner form, .scanner { gap: 8px; } .scanner input { min-height: 60px; } .scanner .main, .scanner .back { min-height: 64px; } }
+.scan svg { flex: none; width: 42px; height: 42px; }

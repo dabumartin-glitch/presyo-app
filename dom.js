@@ -22,6 +22,6 @@ function openDialog(message, buttons) {
 
 export const say = message => openDialog(message, [{ label: 'OK', value: 'ok' }]);
 export const ask = (message, yes, className = 'danger') => openDialog(message, [
-  { label: 'Huwag', value: 'no' },
+  { label: 'Cancel', value: 'no' },
   { label: yes, value: 'yes', className },
 ]);

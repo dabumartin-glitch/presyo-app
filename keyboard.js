@@ -20,7 +20,7 @@ function keyFor(input) {
   }, label);
 }
 
-const erase = key => key('delete', '⌫', { className: 'erase', 'aria-label': 'Burahin ang huling letra' });
+const erase = key => key('delete', '⌫', { className: 'erase', 'aria-label': 'Delete the last letter' });
 
 export function numberKeys(input, corner = '') {
   const key = keyFor(input);
@@ -43,7 +43,7 @@ export function letterKeys(input) {
   }, '123');
   const box = h('div', { className: 'keyboard' }, letters, numbers,
     h('div', { className: 'keys under' }, swap, key(' ', 'Space'),
-      h('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'Itago')));
+      h('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'Hide')));
   input.addEventListener('click', () => { box.hidden = false; });
   return box;
 }
