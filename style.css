@@ -104,3 +104,6 @@ dialog button { margin-top: 14px; }
 .view video { width: 100%; height: 100%; object-fit: cover; }
 /* The yellow frame shows where to hold the barcode. */
 .view::after { content: ''; position: absolute; inset: 30% 8%; border: 6px solid var(--tag); border-radius: 10px; }
+.found:empty { display: none; }
+.search input { text-overflow: ellipsis; }
+@media (max-width: 359px) { .search input:placeholder-shown { padding-right: 8px; } }

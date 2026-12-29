@@ -4,6 +4,7 @@ import { makeBackup, readBackup } from './backup.js';
 import { shrinkPhoto } from './photo.js';
 import { ask, h, say } from './dom.js';
 import { scanBarcode } from './scan.js';
+import { lookupProduct } from './lookup.js';
 import { backButton, forgetPhotos, photo, searchBox } from './browse.js';
 import { goBack, render, setUnsaved } from './app.js';
 
@@ -183,10 +184,46 @@ export async function showEdit(root, id, scanned) {
   const category = h('select', {}, h('option', { value: '' }, 'Pumili'), CATEGORIES.map(c => h('option', { value: c.id }, c.label)));
   category.value = old?.category ?? '';
 
-  const barcode = h('input', { type: 'text', inputMode: 'numeric', value: old?.barcode ?? normalizeBarcode(scanned) ?? '', maxLength: 40, autocomplete: 'off' });
+  const barcode = h('input', { type: 'text', inputMode: 'numeric', value: old?.barcode ?? normalizeBarcode(scanned) ?? '', maxLength: 40, autocomplete: 'off', onchange: () => fillIn() });
+  const found = h('p', { className: 'found', role: 'status' });
+
+  // Fills in only what is blank or came from an earlier lookup, never what the person entered.
+  let filled = { name: '', picture: null };
+  let search = 0;
+  async function fillIn() {
+    const code = normalizeBarcode(barcode.value);
+    const mine = ++search;
+    const nameFree = () => !name.value.trim() || name.value === filled.name;
+    const pictureFree = () => !picture || picture === filled.picture;
+    found.textContent = '';
+    if (!code || !(nameFree() || pictureFree())) return;
+    found.textContent = 'Hinahanap ang produkto…';
+    let message;
+    let product = null;
+    let newPicture = null;
+    try {
+      product = await lookupProduct(code);
+      newPicture = product?.photo ? await shrinkPhoto(product.photo).catch(() => null) : null;
+      message = product ? 'Galing sa Open Food Facts. Tingnan kung tama, saka ilagay ang uri at presyo.' : 'Hindi nakita ang produkto. I-type ang pangalan.';
+    } catch {
+      message = 'Hindi makakonekta sa internet. I-type ang pangalan.';
+    }
+    if (mine !== search || !form.isConnected) return;
+    const next = { name: product?.name ?? '', picture: newPicture };
+    if (nameFree()) name.value = next.name;
+    if (pictureFree()) { picture = next.picture; drawPreview(); }
+    filled = next;
+    found.textContent = message;
+  }
+
   const scan = h('button', {
     type: 'button',
-    onclick: async () => { barcode.value = await scanBarcode() ?? barcode.value; },
+    onclick: async () => {
+      const code = await scanBarcode();
+      if (!code) return;
+      barcode.value = code;
+      fillIn();
+    },
   }, 'I-scan ang barcode');
 
   const rows = h('div', { className: 'price-rows' });
@@ -239,9 +276,9 @@ export async function showEdit(root, id, scanned) {
       goBack('/manage');
     },
   },
+  h('label', {}, 'Barcode (kung meron)', barcode), scan, found,
   preview, pick('📷 Kumuha ng litrato', { capture: 'environment' }), pick('Pumili sa gallery', {}),
-  h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category),
-  h('label', {}, 'Barcode (kung meron)', barcode), scan, rows,
+  h('label', {}, 'Pangalan', name), h('label', {}, 'Uri', category), rows,
   h('button', { type: 'button', onclick: () => addRow(null) }, '+ Isa pang presyo'),
   h('datalist', { id: 'kinds' }, ['Piraso', 'Pakete', 'Tingi'].map(v => h('option', { value: v }))),
   note, save);
@@ -260,5 +297,8 @@ export async function showEdit(root, id, scanned) {
 
   const typed = () => JSON.stringify([...form.querySelectorAll('input:not([type=file]), select')].map(el => el.value));
   const before = typed();
-  return () => setUnsaved(() => picture !== (old?.photo ?? null) || typed() !== before);
+  return () => {
+    setUnsaved(() => picture !== (old?.photo ?? null) || typed() !== before);
+    if (scanned && !old) fillIn();
+  };
 }

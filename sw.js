@@ -1,7 +1,7 @@
 // Change this number whenever any app file changes, so phones pick up the new version.
-const CACHE = 'presyo-4';
+const CACHE = 'presyo-5';
 const FILES = [
-  './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './db.js', './dom.js',
+  './index.html', './style.css', './app.js', './backup.js', './browse.js', './core.js', './db.js', './dom.js', './lookup.js',
   './manage.js', './photo.js', './scan.js', './manifest.webmanifest', './icons/180.png', './icons/192.png', './icons/512.png',
 ];
 
